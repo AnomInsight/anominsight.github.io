@@ -13,7 +13,7 @@
 - **What:** Marketing site for AnomInsight, a founder-led AI data-analytics practice (founder: Bence Csomor).
 - **Users:** Decision-makers at SMEs (KKV-k) across industries – manufacturing, logistics, retail, services. Industrial/production data experience is credibility, not the only audience; the site must not read as industrial-only. (2026-11-18) Full product context: `PRODUCT.md`.
 - **Business purpose:** Lead generation for consulting engagements; entry offer is a free 30-min discovery call.
-- **Status:** Pre-launch. The domain root is still the Coming Soon placeholder on GitHub Pages. Version D ("Signal in Noise", an elevated A) is the launch candidate (merged into `main` via PR #1, 2026-11-20; reachable, `noindex`, at `/src/frontend/versions/d/`). `tools/build-site.mjs` generates the public site from D into `dist/` for **Cloudflare Pages** with the final URLs `/hu/`, `/hu/szolgaltatasok/`, `/en/`, `/en/services/` (2026-12-02, committed on local branch `feature/cloudflare-launch`, not pushed or merged). Nothing is deployed; steps in `docs/deployment.md`. Real-device checks (Safari, Firefox, real phones/tablets) not yet done.
+- **Status:** Pre-launch. The domain root is still the Coming Soon placeholder on GitHub Pages. Version D ("Signal in Noise", an elevated A) is the launch candidate (merged into `main` via PR #1, 2026-11-20; reachable, `noindex`, at `/src/frontend/versions/d/`). `tools/build-site.mjs` generates the public site from D into `dist/` for **Cloudflare Pages** with the final URLs `/hu/`, `/hu/szolgaltatasok/`, `/en/`, `/en/services/` (2026-12-02, on branch `feature/cloudflare-launch`, not merged). Nothing is deployed; steps in `docs/deployment.md`. Real-device checks (Safari, Firefox, real phones/tablets) not yet done.
 
 ## 2. Product & business context
 - Free entry offer = **Discovery Call** (30 min, no obligation), booked via Google Calendar. It is the only free service: it covers no auditing, data cleaning, model development, reports or other deliverables. Never advertise a "free data audit". (2026-11-18)
@@ -135,7 +135,7 @@
 - Version D portfolio at 320×568 in HU: the front card (494px) is taller than the space under the bar, so the arrows sit ~130px below the fold (EN 320: ~61px); from 360px up card and arrows fit. Accepted limit of the single-card layout. (2026-11-20)
 
 ## 10. Current priorities
-1. Branch `feature/cloudflare-launch` (2026-12-02, local, not pushed) holds everything for launch: the staged hero light + services wording, the content of `feature/seo-launch` (5d13f48, pushed, not merged) and the final URL / Cloudflare work. Next: the user pushes and merges it into `main`. `feature/seo-launch` is then fully contained; merging it separately would conflict in `CLAUDE.md` and bring back the old URLs.
+1. Branch `feature/cloudflare-launch` (2026-12-02, pushed, not merged) holds everything for launch: the staged hero light + services wording, the content of `feature/seo-launch` (5d13f48, pushed, not merged) and the final URL / Cloudflare work. Next: the user reviews it as a pull request and merges it into `main`. `feature/seo-launch` is then fully contained; merging it separately would conflict in `CLAUDE.md` and bring back the old URLs.
 2. Cloudflare switch – the user's steps in `docs/deployment.md`: Direct Upload project, check on `*.pages.dev`, nameserver move with the email records kept, `www` redirect, verify, then Search Console / Bing.
 3. Before or right after launch: real-device checks (Safari/iOS, Firefox, real phones/tablets, a screen reader) – not done yet.
 
