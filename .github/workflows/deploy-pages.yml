@@ -1,0 +1,40 @@
+# Builds the public site from Version D (tools/build-site.mjs -> dist/), checks it
+# (tools/check-site.mjs) and keeps dist/ as a downloadable artifact of the run.
+# It publishes nothing: uploading that artifact to Cloudflare Pages is a separate,
+# manual step (docs/deployment.md). Runs only when started by hand
+# (Actions -> "Build site" -> Run workflow).
+#
+# It no longer deploys to GitHub Pages: the site has no page at / and relies on
+# Cloudflare's _redirects, which GitHub Pages ignores, so / would be a 404 there.
+name: Build site
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # sitemap <lastmod> comes from git history
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Build dist/
+        run: node tools/build-site.mjs
+        env:
+          # Optional repository variables (Settings -> Secrets and variables -> Actions -> Variables).
+          GOOGLE_SITE_VERIFICATION: ${{ vars.GOOGLE_SITE_VERIFICATION }}
+          BING_SITE_VERIFICATION: ${{ vars.BING_SITE_VERIFICATION }}
+      - name: Check the artifact
+        run: node tools/check-site.mjs
+      - uses: actions/upload-artifact@v7
+        with:
+          name: anominsight-site
+          path: dist
+          if-no-files-found: error

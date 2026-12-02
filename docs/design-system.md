@@ -39,6 +39,7 @@ default tint and becomes a signal.
 | `--line` | `#2B2925` | Hairline rules and panel edges (decorative, 1px) |
 | `--line-strong` | `#3D3A34` | Dividers that must read at a glance |
 | `--field-border` | `#75716A` | Input and checkbox borders (≥3:1 for UI components, see §8) |
+| `--bronze-rgb` | `164, 118, 72` | Hero atmosphere only: the stage's static light, 7–18% alpha, never on UI |
 | `--grid-rgb` | `243, 238, 226` | Technical grid lines at 4–5% alpha (stage and page openers only) |
 
 ### Text
@@ -141,6 +142,12 @@ Version A. Hungarian long compounds may need a soft hyphen to fit 320–360px ph
 | `--r-2` | 4px | Buttons, inputs, language toggle |
 | `--r-3` | 8px | Panels, dialog, stage interface |
 | `--r-round` | 50% | Avatar, flag point and ring only |
+
+The hero is lit, not flat (2026-11-20): `.stage__frame` carries two static radial gradients of
+`--bronze-rgb`, a key light behind the plot area (peak 18%) and a fainter lift behind the headline
+(9%), both transparent before any edge, so the header line and the next section meet pure
+`--ground`. Phones split it: a lift on `.hero` and a key light in the band. Measured on screenshots:
+lead text 8.9:1 and headline 16.1:1 on the lifted ground (were 9.4:1 / 17.1:1).
 
 Depth comes from ground steps (`--ground` → `--surface` → `--surface-2`) and 1px edges. One shadow
 token for the dialog and the open mobile menu: `0 24px 48px -24px rgba(0,0,0,0.6)`. No glass blur:

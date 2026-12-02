@@ -99,6 +99,8 @@
   --gold-hi-rgb: 241, 213, 162;
   --steel-rgb: 127, 140, 149;
   --shadow-rgb: 0, 0, 0;
+  /* Warm bronze light for the hero's atmosphere only (low alpha, never on UI). */
+  --bronze-rgb: 164, 118, 72;
 
   /* Version A token names, read by the protected portfolio block below.
      Remapped to this palette; the block itself is unchanged. */
@@ -481,6 +483,13 @@ a.proof__source,
 .lang:active,
 .lang[aria-busy='true'] { transform: scale(0.96); }
 
+/* Launch pages (tools/build-site.mjs): the switch is a link to the other language. */
+a.lang {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .menu-toggle {
   display: none;
   background: none;
@@ -680,6 +689,13 @@ a.proof__source,
   height: 100%;
   overflow: hidden;
   isolation: isolate;
+  /* Atmosphere: a low bronze key light behind the plot area and a fainter
+     lift behind the headline, both fading to the ground before any edge, so
+     the hero reads as one lit space and never as a box. Static, painted
+     under the grid and the field. */
+  background:
+    radial-gradient(ellipse 54% 64% at 71% 48%, rgba(var(--bronze-rgb), 0.18), rgba(var(--bronze-rgb), 0.09) 40%, transparent 80%),
+    radial-gradient(ellipse 46% 56% at 18% 44%, rgba(var(--bronze-rgb), 0.09), transparent 75%);
 }
 
 .stage__frame::before {
@@ -1289,8 +1305,11 @@ html:not(.js) .stage__frame::before {
    and every step gets its own small frame (built by signal-story.js) that
    plays its one transition when it comes into view. */
 @media (max-width: 59.99em) {
+  /* The same light, split: a faint lift behind the copy, the key light in
+     the band. Each fades out inside its own box. */
   .hero {
     padding-block: var(--space-7) var(--space-6);
+    background: radial-gradient(ellipse 90% 42% at 12% 42%, rgba(var(--bronze-rgb), 0.10), transparent 78%);
   }
 
   .hero__copy {
@@ -1306,6 +1325,7 @@ html:not(.js) .stage__frame::before {
   .stage__frame {
     width: 100%;
     height: min(75vw, 32rem);
+    background: radial-gradient(farthest-side at 58% 52%, rgba(var(--bronze-rgb), 0.15), rgba(var(--bronze-rgb), 0.08) 45%, transparent 92%);
   }
 
   .stage__frame::before,
@@ -2234,6 +2254,16 @@ html:not(.js) .modes__copy + .modes__copy {
   overflow: hidden;
   perspective: 1100px;
 }
+
+/* Case studies written into #portfolioTrack by tools/build-site.mjs: readable
+   without JavaScript (crawlers, no-JS visitors); with JS the deck replaces them. */
+.portfolio-static { display: grid; gap: var(--space-6); }
+.portfolio-static h3 { margin-block: var(--space-2); }
+.portfolio-static p,
+.portfolio-static ul { margin-block-end: var(--space-3); }
+.portfolio-static a { text-decoration: underline; }
+.js .portfolio-static { display: none; }
+html:not(.js) .portfolio-rotator { overflow: visible; }
 
 .portfolio-nav {
   display: flex;
@@ -3906,6 +3936,23 @@ html.portfolio-sheet-open {
   .nav-links a::after { display: none; }
 
   .lang { align-self: flex-start; }
+
+  /* Without JavaScript the menu button cannot open: show the links under the logo. */
+  html:not(.js) body { padding-top: 0; }
+  html:not(.js) .site-header { position: static; height: auto; }
+  html:not(.js) .site-header__inner { flex-wrap: wrap; padding-block: var(--space-3); }
+  html:not(.js) .menu-toggle { display: none; }
+  html:not(.js) .nav-actions {
+    position: static;
+    flex-basis: 100%;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+    opacity: 1;
+    transform: none;
+    visibility: visible;
+    pointer-events: auto;
+  }
 }
 
 @media (max-width: 840px) {
