@@ -1,7 +1,7 @@
 # Builds the public site, checks it and, only when asked, uploads dist/ to Cloudflare.
 # Runs only when started by hand (Actions -> "Build and deploy site" -> Run workflow):
 #   build-only  builds and checks, deploys nothing (default)
-#   test        Cloudflare Worker Preview at a temporary noindex address
+#   test        uploads a version that is never deployed, at its own noindex address
 #   live        production, from main only
 # The Cloudflare token reaches only the two Wrangler steps. Setup: docs/deployment.md.
 name: Build and deploy site
@@ -91,10 +91,10 @@ jobs:
           WRANGLER_SEND_METRICS: 'false'
           WRANGLER_OUTPUT_FILE_PATH: wrangler-output.ndjson
         run: |
-          tools/deploy/node_modules/.bin/wrangler preview --name test
+          tools/deploy/node_modules/.bin/wrangler versions upload
           url=$(node -e "
             const lines = require('fs').readFileSync('wrangler-output.ndjson', 'utf8').trim().split('\n');
-            const [url] = lines.map((line) => JSON.parse(line)).find((entry) => entry.type === 'preview').preview_urls || [];
+            const url = lines.map((line) => JSON.parse(line)).find((entry) => entry.type === 'version-upload').preview_url;
             if (!url) throw new Error('No preview address: turn on Preview URLs for the Worker (docs/deployment.md)');
             console.log(url);
           ")

@@ -426,3 +426,22 @@ input, and a fake Cloudflare API for the upload commands. No Cloudflare account,
 | Appearance | the 4 pages at 1440 and 390, every screen, against the previous build: at most 3 pixels off by 1/255, the same noise as the old build against itself |
 | Known advisory | `npm audit` lists one `ws` denial-of-service bug (3 entries) in Wrangler's local dev server; every current release has it and deploying does not use it |
 | Not tested | everything in `docs/deployment.md` section 14: real Cloudflare and GitHub runs, domain, certificates, email after the move, Safari, Firefox, real devices, screen readers, Rich Results Test, Search Console |
+
+### First real test run and its fix (2026-12-04)
+
+The first `test` run on GitHub uploaded the site with `wrangler preview`; `check-live` then failed 24 of 311 checks.
+
+| Check | Result |
+|---|---|
+| The 24 failures | 8 paths × 3 checks (`/no-such-page/` and 7 internal files): a correct 404 with `noindex`, but with the body `Not found`, no `nosniff` and no `Referrer-Policy` |
+| Everything else on Cloudflare | 287 checks pass: 31 files byte for byte, 56 redirects with and without `?lang=en`, security headers, `noindex` |
+| Internal files | 107 unpublished paths, each as a plain request and as a page load: no content, only 404s, approved redirects and path clean-ups |
+| Cause | `wrangler preview` adds a placeholder script to a site without Worker code ([issue 118](https://github.com/cloudflare/developer-platform/issues/118)). Reproduced on Cloudflare's runtime on this computer: without the script 311 / 311, with it the same 24 failures (plus 8 `noindex` ones, a header only Cloudflare's servers add) |
+| Why it was missed before | the fake API accepted the upload, but the page checks ran on a copy without that script |
+| Fix | `test` now uses `wrangler versions upload`. `check-live.mjs` is unchanged: 311 checks, no exceptions |
+| `test` mode, trial | the workflow's own scripts against the fake API, pages on Cloudflare's runtime at a version address over HTTPS: 311 / 311. The upload has no script, and nothing is deployed and no address setting is written |
+| Unknown and internal paths | 404 with our own page, both security headers and `noindex`, as a plain request and as a page load |
+| `live` mode | every API call is identical to the one `main` made before the change; it sets the production `workers.dev` address off and Preview URLs on |
+| Preview URLs off | `test` stops with a clear error |
+| Workflow file | GitHub's own parser: no errors; `live` still runs only from `refs/heads/main`; secrets only in the two Wrangler steps |
+| Not tested | `wrangler versions upload` on the real account: the next `test` run |
