@@ -1,0 +1,114 @@
+# Builds the public site, checks it and, only when asked, uploads dist/ to Cloudflare.
+# Runs only when started by hand (Actions -> "Build and deploy site" -> Run workflow):
+#   build-only  builds and checks, deploys nothing (default)
+#   test        Cloudflare Worker Preview at a temporary noindex address
+#   live        production, from main only
+# The Cloudflare token reaches only the two Wrangler steps. Setup: docs/deployment.md.
+name: Build and deploy site
+run-name: "Site: ${{ inputs.mode }} (${{ github.ref_name }})"
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: What to do after the build and its checks
+        type: choice
+        required: true
+        default: build-only
+        options:
+          - build-only
+          - test
+          - live
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Refuse a live deployment from another branch
+        if: inputs.mode == 'live' && github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Live deployments run from main only."
+          exit 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # sitemap <lastmod> comes from git history
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Build dist/
+        run: node tools/build-site.mjs
+        env:
+          # Optional repository variables (Settings -> Secrets and variables -> Actions -> Variables).
+          GOOGLE_SITE_VERIFICATION: ${{ vars.GOOGLE_SITE_VERIFICATION }}
+          BING_SITE_VERIFICATION: ${{ vars.BING_SITE_VERIFICATION }}
+      - name: Check dist/
+        run: node tools/check-site.mjs
+      - name: Hand dist/ to the deploy job
+        if: inputs.mode != 'build-only'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: site
+          path: dist
+          if-no-files-found: error
+          retention-days: 1
+
+  deploy:
+    needs: build
+    if: inputs.mode == 'test' || (inputs.mode == 'live' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: site
+          path: dist
+      - name: Install the pinned Wrangler
+        working-directory: tools/deploy
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Deploy the preview
+        id: preview
+        if: inputs.mode == 'test'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: 'false'
+          WRANGLER_OUTPUT_FILE_PATH: wrangler-output.ndjson
+        run: |
+          tools/deploy/node_modules/.bin/wrangler preview --name test
+          url=$(node -e "
+            const lines = require('fs').readFileSync('wrangler-output.ndjson', 'utf8').trim().split('\n');
+            const [url] = lines.map((line) => JSON.parse(line)).find((entry) => entry.type === 'preview').preview_urls || [];
+            if (!url) throw new Error('No preview address: turn on Preview URLs for the Worker (docs/deployment.md)');
+            console.log(url);
+          ")
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "Test address: $url" >> "$GITHUB_STEP_SUMMARY"
+      - name: Check the preview
+        if: inputs.mode == 'test'
+        env:
+          URL: ${{ steps.preview.outputs.url }}
+        run: node tools/check-live.mjs "$URL"
+      - name: Deploy to production
+        if: inputs.mode == 'live'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: 'false'
+        run: tools/deploy/node_modules/.bin/wrangler deploy

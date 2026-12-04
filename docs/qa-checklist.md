@@ -403,3 +403,26 @@ Earlier sections describe the previous URLs (`/`, `/szolgaltatasok/`).
 | Page weight | Hungarian homepage 237 KB (was 236), English 162 KB (was 161), same request count, no layout shift. Load times were too noisy on this machine to compare |
 | Fixed during testing | links from the services page to homepage sections stopped up to ~2,000px from the section on phones; no menu or language link without JavaScript on phones; English heading larger than the Hungarian one on the 404 page; missing space after "·" in the static case-study list |
 | Not tested | Cloudflare itself (no project, no upload), production, Safari/iOS, Firefox, real devices, screen readers, Rich Results Test, Search Console |
+
+## Cloudflare Workers (2026-12-03)
+
+Cloudflare's own runtime on this computer (`wrangler dev` 4.168.0, no login), headless Edge with real
+input, and a fake Cloudflare API for the upload commands. No Cloudflare account, GitHub run or DNS was used.
+
+| Check | Result |
+|---|---|
+| `build-site` + `check-site` | OK: 34 files, 4 indexable pages, 56 redirects. Against the build of 2026-12-02 only `_headers`, `_redirects` and line endings differ |
+| Same build everywhere | a Windows checkout (CRLF) and a Linux-style checkout (LF) give byte-identical `dist/` folders. Before the fix 17 of 22 text files differed, which would have failed every check of the live site from Windows |
+| Checker catches mistakes | 19 of 19 planted faults: missing or temporary redirects, a chain, `noindex` on every host or on production, missing header rules, `CLAUDE.md` / docs / `.dev.vars` / `wrangler.jsonc` / `_worker.js` / Version A files in `dist/`, an extra page, blocked `robots.txt`, a GPTBot rule, wrong x-default |
+| Runtime, as the preview address | `check-live` 311 / 311, `noindex` on every response checked |
+| Runtime, as `anominsight.com` | 311 / 311, no `noindex`. The 3 extra `http://` / `www.` checks need the real domain |
+| Edge cases | `/hu.html`, `/hu//` one 307; `/HU/`, `/services/`, internal paths 404; HEAD 200, POST 405; Googlebot, bingbot, OAI-SearchBot and GPTBot user agents get 200 |
+| `wrangler.jsonc` | `wrangler deploy --dry-run` OK, no bindings |
+| Workflow file | GitHub's own parser: no errors. Conditions evaluated for 3 modes × 4 refs: `live` runs only from `refs/heads/main`; secrets only in the two Wrangler steps |
+| Workflow commands | the real `run:` scripts of all three modes, in order, in a fresh clone against the fake API: 32 public files plus `_headers` and `_redirects` uploaded, no zone, DNS, route or domain call, token never printed, clear error when Preview URLs are off |
+| Found by that run and fixed | `wrangler preview --json` prints upload progress before the JSON, so the address could not be read; the workflow now reads Wrangler's output file |
+| Rollback copy | 153 / 153 on an imitation of GitHub Pages: the four pages, every retired URL plain, with `?lang=en` and without JavaScript, 404s; the branch commands rehearsed against a local repository |
+| Website regressions, on the runtime | site suite 150 / 155 (the same 5 test limits as on 2026-12-02), integration 42 / 42, filter sheet 122 / 122, no console errors |
+| Appearance | the 4 pages at 1440 and 390, every screen, against the previous build: at most 3 pixels off by 1/255, the same noise as the old build against itself |
+| Known advisory | `npm audit` lists one `ws` denial-of-service bug (3 entries) in Wrangler's local dev server; every current release has it and deploying does not use it |
+| Not tested | everything in `docs/deployment.md` section 14: real Cloudflare and GitHub runs, domain, certificates, email after the move, Safari, Firefox, real devices, screen readers, Rich Results Test, Search Console |

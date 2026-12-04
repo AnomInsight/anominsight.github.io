@@ -1,0 +1,8 @@
+{
+  "name": "anominsight-deploy",
+  "private": true,
+  "description": "Pinned Wrangler for the deploy job in .github/workflows/deploy-site.yml. Not part of the website.",
+  "devDependencies": {
+    "wrangler": "4.168.0"
+  }
+}

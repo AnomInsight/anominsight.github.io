@@ -372,7 +372,7 @@ Results against these criteria (lab measurements, review outcome, open items) ar
   imports, page-relative image paths in JS) – 34 files, about 1.1 MB. `tools/check-site.mjs`
   enforces an allowlist and checks canonicals, reciprocal hreflang, sitemap, robots rules,
   structured-data keys, references and retired CNC claims.
-- **Deploy.** `.github/workflows/deploy-pages.yml` builds, checks and deploys `dist/` with the
+- **Deploy** (replaced, see section 15). `.github/workflows/deploy-pages.yml` builds, checks and deploys `dist/` with the
   official Pages actions; manual trigger only, inactive until the Pages source is switched to
   GitHub Actions. Steps, verification and rollback: `docs/deployment.md`.
 - **CNC accuracy.** The case-study text, metric labels and D's proof row now state the synthetic
@@ -399,7 +399,8 @@ Results against these criteria (lab measurements, review outcome, open items) ar
 
 ## 14. Final URLs and Cloudflare Pages (2026-12-02; not deployed)
 
-Replaces the URLs, redirect stubs and GitHub Pages deploy described in section 13.
+Replaces the URLs, redirect stubs and GitHub Pages deploy described in section 13. The hosting part
+(pages.dev, manual upload) is in turn replaced by section 15.
 
 - **URLs.** `PAGES` in `tools/build-site.mjs`: `/hu/`, `/hu/szolgaltatasok/`, `/en/`, `/en/services/`.
   Canonicals, hreflang, sitemap, JSON-LD, the language link and internal links all derive from it.
@@ -415,3 +416,20 @@ Replaces the URLs, redirect stubs and GitHub Pages deploy described in section 1
   `proof.recall.labelD` uses " - " like the rest of `content.js`.
 
 Steps, DNS records to keep, verification and rollback: `docs/deployment.md`.
+
+## 15. Cloudflare Workers Static Assets (2026-12-03; not deployed)
+
+User-approved hosting: Workers instead of Pages, static files only, deployed by a manual workflow.
+
+- **`wrangler.jsonc`.** Serves `dist/`, no Worker code, no bindings, no routes; `force-trailing-slash`,
+  `404-page`, production `workers.dev` address off, preview addresses on.
+- **`tools/deploy/`.** Pins Wrangler 4.168.0 with a lockfile; installed only in the deploy job.
+- **`deploy-site.yml`** replaces `deploy-pages.yml`: manual, modes build-only (default), test, live
+  (`main` only); the token reaches only the two Wrangler steps; actions pinned to commit SHAs.
+- **`build-site.mjs`.** 12 more `301`s for the four pages' other spellings (56 in total), two security
+  headers, `noindex` on `*.workers.dev`; text files always get LF line endings, so a build on Windows
+  equals the one on GitHub. `check-site.mjs` enforces the redirects and the exact header rules.
+- **`check-live.mjs`** (new) compares a running copy with `dist/` over HTTP.
+- **`build-rollback.mjs`** (new) makes a copy GitHub Pages can serve at the same four URLs.
+
+Pages, styles, scripts, images and copy are unchanged. Steps: `docs/deployment.md`.

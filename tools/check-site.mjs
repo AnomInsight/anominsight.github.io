@@ -2,7 +2,7 @@
 // only allowlisted public files, correct indexing signals (canonical, hreflang,
 // robots meta, sitemap, robots.txt), structured data that parses and stays
 // descriptive, every same-site reference resolving, no retired CNC claims, and
-// _redirects / _headers that Cloudflare Pages accepts and that never chain or loop.
+// _redirects / _headers that Cloudflare Workers accepts and that never chain or loop.
 // No dependencies. Exits 1 on any failure. Usage: node tools/check-site.mjs
 
 import fs from 'node:fs';
@@ -30,6 +30,9 @@ const REQUIRED_REDIRECTS = {
   '/src/frontend/versions/a/services.html': '/hu/szolgaltatasok/',
   '/src/frontend/versions/original/': '/hu/',
 };
+for (const url of Object.keys(INDEXABLE)) {
+  for (const from of [url.slice(0, -1), `${url}index.html`, `${url}index`]) REQUIRED_REDIRECTS[from] = url;
+}
 
 // Everything the artifact may contain. Anything else fails the check.
 const ALLOW = [
@@ -170,19 +173,26 @@ for (const rule of rules) {
   check(!rest.length && code === '301', `_redirects: not "source destination 301": ${rule}`);
   check(/^\/[\w./-]*$/.test(from), `_redirects: source is not an exact path: ${from}`);
   check(!redirects.has(from), `_redirects: duplicate source ${from}`);
-  check(!(from in INDEXABLE) && !files.includes(from.slice(1)), `_redirects: ${from} shadows a published page or file`);
+  // /hu/index.html is a shipped file, but its public URL is /hu/ - the only allowed overlap.
+  check(!(from in INDEXABLE) && (!files.includes(from.slice(1)) || from === `${to}index.html`), `_redirects: ${from} shadows a published page or file`);
   check(to in INDEXABLE || (/\.\w+$/.test(to) && files.includes(to.slice(1))), `_redirects: ${from} -> ${to} is not a final URL`);
   redirects.set(from, to);
 }
 for (const [, to] of redirects) check(!redirects.has(to), `_redirects: chain or loop through ${to}`);
 for (const [from, to] of Object.entries(REQUIRED_REDIRECTS)) check(redirects.get(from) === to, `_redirects: ${from} must go to ${to}`);
 
-// _headers: the pages.dev copies are noindex, the real domain is not.
+// _headers: security headers everywhere, noindex on temporary workers.dev addresses only.
 const headerRules = read('_headers').split('\n').filter((l) => l.trim() && !l.startsWith('#'));
 check(
   JSON.stringify(headerRules) ===
-    JSON.stringify(['https://:project.pages.dev/*', '  X-Robots-Tag: noindex', 'https://:version.:project.pages.dev/*', '  X-Robots-Tag: noindex']),
-  '_headers: expected exactly the two pages.dev noindex rules',
+    JSON.stringify([
+      '/*',
+      '  X-Content-Type-Options: nosniff',
+      '  Referrer-Policy: strict-origin-when-cross-origin',
+      'https://:preview.:account.workers.dev/*',
+      '  X-Robots-Tag: noindex',
+    ]),
+  '_headers: expected the two security headers for every URL and noindex for workers.dev only',
 );
 
 // 4. sitemap.xml lists exactly the indexable pages, with the same alternates.

@@ -206,7 +206,13 @@ marimo/_static/
 marimo/_lsp/
 __marimo__/
 
-# Local agent tooling stays out; the Pages deploy workflow is tracked.
+# Deployment: generated copies and local Wrangler files (wrangler.jsonc, tools/deploy).
+/dist-github-pages/
+/.wrangler/
+/tools/deploy/node_modules/
+.dev.vars*
+
+# Local agent tooling stays out; the deploy workflow is tracked.
 .github/*
 !.github/workflows/
 

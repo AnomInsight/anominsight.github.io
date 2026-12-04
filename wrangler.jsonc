@@ -1,0 +1,19 @@
+// Cloudflare Workers Static Assets: serves dist/ and nothing else. There is no Worker
+// code ("main"), so every request is a free static request. Deployed only by
+// .github/workflows/deploy-site.yml; steps and settings: docs/deployment.md.
+{
+  "name": "anominsight",
+  "compatibility_date": "2026-11-23",
+  "assets": {
+    "directory": "./dist",
+    // Every page URL ends in a slash. _redirects adds the permanent 301s for the four pages.
+    "html_handling": "force-trailing-slash",
+    "not_found_handling": "404-page"
+  },
+  // Production has no workers.dev address. The domain is connected in the dashboard, not
+  // here, so the deploy token needs no DNS or zone access ("routes" must stay out).
+  "workers_dev": false,
+  // Temporary addresses for `wrangler preview` only.
+  "preview_urls": true,
+  "previews": {}
+}
