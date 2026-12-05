@@ -224,6 +224,17 @@ dependencies · performance cost · mobile · reduced motion. "Reduced motion" a
 - **Cost:** low; one SVG, compositor-friendly clip. **Mobile:** same, shorter trace.
 - **Reduced motion / no script:** drawn complete.
 
+### M-15 404 page: the zero leaves the range
+- **Purpose:** shows what an anomaly is in one move. All three digits are in range, one leaves, it is flagged.
+- **Trigger:** page load. CSS only, no script.
+- **Start → end:** the zero rises out of the expected range and the line through it becomes a peak (850ms from
+  500ms); the dashed outline of its old place fades in; the gold point appears (1000ms) and its ring contracts
+  onto it (480ms from 1050ms); one ring then fades outwards twice (1s each).
+- **Duration:** the event is over at 1.5s, the last pulse at 3.5s (under 5s, so no pause control). Nothing loops.
+- **Easing:** `--ease-out`. **Cost:** transforms and opacity only.
+- **Text and buttons never move.** The resting styles are the finished picture.
+- **Reduced motion:** starts as the finished picture, no animation at all.
+
 ### Removed from Version A
 - The fade-up reveal on every section and the staggered list entrances (`initReveal`): nothing in
   Version D fades in on scroll outside the story.
@@ -243,6 +254,7 @@ dependencies · performance cost · mobile · reduced motion. "Reduced motion" a
 | About, audience, roadmap | 0 | Nothing |
 | Final CTA + contact | 1 | Hover, form states |
 | Services page | 1 | Header scan once, hover |
+| 404 page | 2 – one event | The zero leaves the range once (M-15), hover |
 
 ## 7. Responsive, reduced motion and no-script
 

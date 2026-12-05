@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<!-- The page for missing addresses. tools/build-site.mjs turns it into /404.html (Hungarian, the
+     default) and /en/404.html (English). It can be served at any depth and has no JavaScript:
+     the phone menu is a native popover and the illustration is SVG and CSS. -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#0B0A09" />
+    <title data-i18n="notFound.pageTitle">Anomaly found (404) - AnomInsight</title>
+    <link rel="icon" type="image/png" sizes="32x32" href="../../../../images/favicon-circle-32.png?v=4" />
+    <link rel="icon" type="image/png" sizes="192x192" href="../../../../images/favicon-circle-192.png?v=4" />
+    <link rel="apple-touch-icon" href="../../../../images/favicon-circle-512.png?v=4" />
+    <link rel="preload" href="../../../../fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="../../../../fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="not-found.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#top" data-i18n="a11y.skip">Skip to content</a>
+
+    <header class="site-header">
+      <div class="shell site-header__inner">
+        <a class="brand" href="index.html">
+          <span class="brand__mark"><img src="../../../../images/logo-circle-96.png" alt="" width="32" height="32" /></span>
+          <span class="brand__name">AnomInsight</span>
+        </a>
+
+        <div class="nav-actions">
+          <nav class="nav-links" id="navLinks" popover aria-label="Main navigation" data-i18n-aria="a11y.primaryNav">
+            <a href="index.html#method" data-i18n="nav.method">How it works</a>
+            <a href="services.html" data-i18n="nav.services">Services</a>
+            <a href="index.html#projects" data-i18n="nav.projects">Projects</a>
+            <a href="index.html#about" data-i18n="nav.about">About</a>
+            <a href="index.html#contact" data-i18n="nav.contact">Contact</a>
+          </nav>
+          <a class="lang" href="not-found.html" hreflang="hu" lang="hu" data-i18n="notFound.otherLanguage">Magyar</a>
+        </div>
+
+        <button class="menu-toggle" type="button" popovertarget="navLinks" aria-label="Menu" data-i18n-aria="a11y.menu">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
+    </header>
+
+    <main class="nf" id="top" tabindex="-1">
+      <!-- The digits are readings on a control chart. The expected range is exactly as tall as they
+           are; the zero has left it and a dashed outline marks its place. Digit outlines: Manrope 800
+           (1440 units tall, y up). Decorative: the text below says the same. -->
+      <div class="nf__stage" aria-hidden="true">
+        <div class="nf__range"></div>
+        <span class="nf__label" data-i18n="hero.signal.band">Expected range</span>
+
+        <svg class="nf__trace nf__trace--wide" viewBox="0 0 100 100" preserveAspectRatio="none" focusable="false">
+          <path class="nf__line" d="M-2.25 61.9L1 63.7L4.25 32.2L7.5 40.6L10.75 33L14 70.5L17.25 54.5L20.5 32.2L23.75 52.4L27 50L30.25 44.9L33.5 44.3L36.75 41.7L40 56M66 56L69.25 69.8L72.5 37.8L75.75 66.7L79 50L82.25 54.1L85.5 59.8L88.75 53.4L92 60.5L95.25 36.7L98.5 46.6L101.75 52" />
+          <path class="nf__peak" d="M40 56L53 -10L66 56" />
+          <path class="nf__dots" d="M-2.25 61.9h.001M1 63.7h.001M4.25 32.2h.001M7.5 40.6h.001M10.75 33h.001M14 70.5h.001M17.25 54.5h.001M20.5 32.2h.001M23.75 52.4h.001M30.25 44.9h.001M33.5 44.3h.001M36.75 41.7h.001M40 56h.001M66 56h.001M69.25 69.8h.001M72.5 37.8h.001M75.75 66.7h.001M82.25 54.1h.001M85.5 59.8h.001M88.75 53.4h.001M92 60.5h.001M95.25 36.7h.001M98.5 46.6h.001M101.75 52h.001" />
+        </svg>
+        <svg class="nf__trace nf__trace--narrow" viewBox="0 0 100 100" preserveAspectRatio="none" focusable="false">
+          <path class="nf__line" d="M1.5 54.5L7 32.2L12.5 52.4L18 50L25 44.9L32 56M68 56L75 50.7L82 50L87.5 38.8L93 69.8L98.5 37.8L104 50" />
+          <path class="nf__peak" d="M32 56L50 -10L68 56" />
+          <path class="nf__dots" d="M1.5 54.5h.001M7 32.2h.001M12.5 52.4h.001M25 44.9h.001M32 56h.001M68 56h.001M75 50.7h.001M87.5 38.8h.001M93 69.8h.001M98.5 37.8h.001" />
+        </svg>
+
+        <!-- Each four is lit from the side that faces the zero. -->
+        <svg class="nf__digit nf__digit--first" viewBox="100 0 1030 1440" focusable="false">
+          <linearGradient id="nfFirst" gradientUnits="userSpaceOnUse" x1="1130" y1="1440" x2="330" y2="0">
+            <stop class="nf__copper-1" offset="0" /><stop class="nf__copper-2" offset=".42" /><stop class="nf__copper-3" offset="1" />
+          </linearGradient>
+          <path fill="url(#nfFirst)" transform="matrix(1 0 0 -1 0 1440)" d="M726 0L726 224L100 224L100 478L554 1440L866 1440L412 478L726 478L726 838L1002 838L1002 478L1130 478L1130 224L1002 224L1002 0Z" />
+        </svg>
+        <svg class="nf__digit nf__digit--place" viewBox="140 0 1068 1440" focusable="false">
+          <path transform="matrix(1 0 0 -1 0 1440)" d="M674 -30Q514 -30 394 37Q274 104 207 224Q140 344 140 504L140 936Q140 1096 207 1216Q274 1336 394 1403Q514 1470 674 1470Q834 1470 954 1403Q1074 1336 1141 1216Q1208 1096 1208 936L1208 504Q1208 344 1141 224Q1074 104 954 37Q834 -30 674 -30Z" />
+        </svg>
+        <svg class="nf__digit nf__digit--zero" viewBox="140 0 1068 1440" focusable="false">
+          <linearGradient id="nfZero" gradientUnits="userSpaceOnUse" x1="400" y1="1470" x2="900" y2="-30">
+            <stop class="nf__ivory-1" offset="0" /><stop class="nf__ivory-2" offset=".45" /><stop class="nf__ivory-3" offset="1" />
+          </linearGradient>
+          <path fill="url(#nfZero)" transform="matrix(1 0 0 -1 0 1440)" d="M674 -30Q514 -30 394 37Q274 104 207 224Q140 344 140 504L140 936Q140 1096 207 1216Q274 1336 394 1403Q514 1470 674 1470Q834 1470 954 1403Q1074 1336 1141 1216Q1208 1096 1208 936L1208 504Q1208 344 1141 224Q1074 104 954 37Q834 -30 674 -30ZM674 228Q746 228 804 262Q862 296 896 354Q930 412 930 484L930 958Q930 1030 896 1088Q862 1146 804 1180Q746 1214 674 1214Q602 1214 544 1180Q486 1146 452 1088Q418 1030 418 958L418 484Q418 412 452 354Q486 296 544 262Q602 228 674 228Z" />
+        </svg>
+        <svg class="nf__digit nf__digit--last" viewBox="100 0 1030 1440" focusable="false">
+          <linearGradient id="nfLast" gradientUnits="userSpaceOnUse" x1="300" y1="1440" x2="1130" y2="0">
+            <stop class="nf__copper-1" offset="0" /><stop class="nf__copper-2" offset=".42" /><stop class="nf__copper-3" offset="1" />
+          </linearGradient>
+          <path fill="url(#nfLast)" transform="matrix(1 0 0 -1 0 1440)" d="M726 0L726 224L100 224L100 478L554 1440L866 1440L412 478L726 478L726 838L1002 838L1002 478L1130 478L1130 224L1002 224L1002 0Z" />
+        </svg>
+        <span class="nf__flag"></span>
+      </div>
+
+      <div class="shell nf__copy">
+        <h1 data-i18n="notFound.title">Anomaly found.</h1>
+        <p class="nf__text" data-i18n="notFound.text">The page you're looking for is outside the expected range.</p>
+        <p class="nf__more" data-i18n="notFound.more">The address may be incorrect, or the page may have moved.</p>
+        <div class="nf__actions">
+          <a class="btn btn--primary" href="index.html" data-i18n="notFound.home">Back to homepage</a>
+          <a class="btn btn--secondary" href="services.html" data-i18n="notFound.services">Explore services</a>
+        </div>
+      </div>
+    </main>
+  </body>
+</html>

@@ -1,7 +1,8 @@
 // Checks the dist/ artifact written by tools/build-site.mjs before it is published:
 // only allowlisted public files, correct indexing signals (canonical, hreflang,
 // robots meta, sitemap, robots.txt), structured data that parses and stays
-// descriptive, every same-site reference resolving, no retired CNC claims, and
+// descriptive, every same-site reference resolving, no retired CNC claims,
+// one noindex 404 page per language that works at any address, and
 // _redirects / _headers that Cloudflare Workers accepts and that never chain or loop.
 // No dependencies. Exits 1 on any failure. Usage: node tools/check-site.mjs
 
@@ -17,6 +18,12 @@ const INDEXABLE = {
   '/hu/szolgaltatasok/': 'hu',
   '/en/': 'en',
   '/en/services/': 'en',
+};
+// The pages for missing addresses. Cloudflare serves the nearest one with status 404, at any
+// depth; `url` is the address the other one's language switch links to.
+const NOT_FOUND = {
+  '404.html': { lang: 'hu', url: '/404/', links: ['/hu/', '/hu/szolgaltatasok/', '/en/404/'], title: 'Anomália észlelve.', text: 'kívül esik a várható tartományon' },
+  'en/404.html': { lang: 'en', url: '/en/404/', links: ['/en/', '/en/services/', '/404/'], title: 'Anomaly found.', text: 'is outside the expected range' },
 };
 // Approved old -> new pairs. _redirects may hold more, never fewer.
 const REQUIRED_REDIRECTS = {
@@ -36,7 +43,7 @@ for (const url of Object.keys(INDEXABLE)) {
 
 // Everything the artifact may contain. Anything else fails the check.
 const ALLOW = [
-  /^404\.html$/,
+  /^(en\/)?404\.html$/,
   /^_(redirects|headers)$/,
   /^robots\.txt$/,
   /^sitemap\.xml$/,
@@ -158,9 +165,27 @@ for (const [url, { alternates }] of Object.entries(pageInfo)) {
 }
 
 // 3. Non-indexable pages
-check(/<meta name="robots" content="noindex" \/>/.test(read('404.html')), '404.html: missing noindex');
+for (const [file, page] of Object.entries(NOT_FOUND)) {
+  if (!files.includes(file)) {
+    failures.push(`missing ${file}`);
+    continue;
+  }
+  const html = read(file);
+  check(/<meta name="robots" content="noindex" \/>/.test(html), `${file}: missing noindex`);
+  check(html.includes(`<html lang="${page.lang}">`), `${file}: html lang is not ${page.lang}`);
+  check(new RegExp(`<h1[^>]*>${page.title}</h1>`).test(html) && html.includes(page.text), `${file}: its own title or text is missing`);
+  for (const other of Object.values(NOT_FOUND).filter((p) => p !== page)) {
+    check(!html.includes(other.title) && !html.includes(other.text), `${file}: also holds the ${other.lang} text`);
+  }
+  // Served at any depth and without JavaScript: nothing relative to the address, no script.
+  const refs = [...html.matchAll(/\s(?:href|src|srcset|action)="([^"]*)"/g)].map((m) => m[1]);
+  for (const ref of refs) check(/^(\/(?!\/)|#)/.test(ref), `${file}: reference is not root-absolute: ${ref}`);
+  for (const link of page.links) check(refs.includes(link), `${file}: no link to ${link}`);
+  check(!/<(script|base)\b/i.test(html), `${file}: has a script or base element`);
+  check(!/rel="(canonical|alternate)"|property="og:/.test(html), `${file}: has indexing or sharing tags`);
+}
 const htmlFiles = files.filter((f) => f.endsWith('.html')).sort();
-const expectedHtml = ['404.html', ...Object.keys(INDEXABLE).map((p) => `${p.slice(1)}index.html`)].sort();
+const expectedHtml = [...Object.keys(NOT_FOUND), ...Object.keys(INDEXABLE).map((p) => `${p.slice(1)}index.html`)].sort();
 check(JSON.stringify(htmlFiles) === JSON.stringify(expectedHtml), `unexpected set of HTML pages: ${htmlFiles.join(', ')}`);
 
 // _redirects: exact-path 301s (Cloudflare's default is 302) that each reach a final
@@ -228,6 +253,8 @@ for (const f of files) {
     for (const m of text.matchAll(/(?:\.\.\/)+((?:images|fonts)\/[\w./-]+)/g)) refs.push(`/${m[1]}`);
   }
   for (const ref of refs) {
+    // Only the 404 pages link to each other; they are the one kind of page without its own folder.
+    if (f in NOT_FOUND && Object.values(NOT_FOUND).some((p) => p.url === ref)) continue;
     check(exists(ref), `${f}: reference does not resolve: ${ref}`);
     check(!redirects.has(ref.split(/[?#]/)[0]), `${f}: links to a redirecting URL: ${ref}`);
   }

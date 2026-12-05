@@ -70,13 +70,19 @@ node tools/build-site.mjs
 node tools/check-site.mjs
 ```
 
-`dist/` (gitignored, 34 files, about 1.1 MB) holds the four pages, `404.html`, `robots.txt`,
+`dist/` (gitignored, 36 files, about 1.1 MB) holds the four pages, two 404 pages, `robots.txt`,
 `sitemap.xml`, `_redirects`, `_headers`, `favicon.ico`, and the CSS, JS, images and fonts the pages
 use. No Markdown, docs, other versions, `tools/`, configuration or dot-files: `check-site.mjs` fails
 on anything outside that list.
 
 `_headers` sets `X-Content-Type-Options: nosniff` and `Referrer-Policy: strict-origin-when-cross-origin`
 everywhere, and `X-Robots-Tag: noindex` on `*.workers.dev` only.
+
+**Missing addresses.** Cloudflare answers with status `404` and the `404.html` of the closest folder:
+`/en/404.html` (English) for everything under `/en/`, `/404.html` (Hungarian) for everything else. No
+Worker code, no JavaScript. Both pages are `noindex`, not in the sitemap, and use only root-absolute
+addresses, so they work at any depth. Their language switch links to `/404/` and `/en/404/`; opened
+directly, these two addresses show the page with status `200` (`/404/` always did).
 
 **Workflow "Build and deploy site"** (`.github/workflows/deploy-site.yml`). It never starts by itself:
 GitHub → Actions → Build and deploy site → Run workflow, then choose the branch and the mode.
@@ -145,7 +151,7 @@ replace the secret.
 2. Open the address from the run summary (`https://<8 characters>-anominsight.<subdomain>.workers.dev`,
    new for every run). `/` must open the Hungarian page. Look at all four pages on a computer and a phone.
 3. The run is green only if `check-live.mjs` passed: every file byte for byte, all 56 redirects with and
-   without `?lang=en`, real 404s with our own 404 page for unknown and internal paths, the security
+   without `?lang=en`, real 404s with our own 404 page in the right language for unknown and internal paths, the security
    headers, and `noindex` on every page. The same checks run on production; there are no exceptions for tests.
 
 The run uses `wrangler versions upload`: the same kind of upload as `live`, but the version is never deployed,
@@ -293,7 +299,8 @@ git -C dist-github-pages push --force https://github.com/AnomInsight/anominsight
 
 The branch has no shared history with `main` and publishes nothing until it is selected. Repeat after
 larger content changes. In it `/` and the old URLs are small pages that forward at once; only the headers
-and the true `301`s are missing.
+and the true `301`s are missing. GitHub Pages knows one 404 page only: the Hungarian one. In this copy it
+forwards missing addresses under `/en/` to `/en/404/`; without JavaScript they stay Hungarian.
 
 | Problem | Do this | Takes |
 |---|---|---|
@@ -347,5 +354,5 @@ Search Console.
 
 `.claude/launch.json` (gitignored) has `static-site` (repo root, :4173) and `dist-site` (`dist/`, :4174).
 For `dist/`, `.claude/serve.mjs` imitates Workers: `_redirects`, `_headers`, clean-URL 307s and the
-404 page. Rebuild `dist/` after any source change. The real runtime, without a login:
+404 pages. Rebuild `dist/` after any source change. The real runtime, without a login:
 `npm ci --ignore-scripts` in `tools/deploy/`, then `tools/deploy/node_modules/.bin/wrangler dev`.
