@@ -1,0 +1,401 @@
+/* The 404 page only (not-found.html, loaded after style.css). Layout and tokens come from
+   style.css; the colours below are this page's copper light and metal. Gold stays the signal:
+   the flagged reading, the primary button and focus. */
+
+:root {
+  --copper-rgb: 190, 112, 66;           /* light behind the zero; low alpha, never on UI */
+  --copper-1: #9C6E4D;                  /* the fours: lit edge, body, shade */
+  --copper-2: #5F432F;
+  --copper-3: #3D2A1F;
+  --ivory-1: #FCF7EC;                   /* the zero: lit edge, body, copper foot */
+  --ivory-2: #F0E5D1;
+  --ivory-3: #BF946A;
+  --steel-hi: #A5B0B8;                  /* the range label, readable on the copper light */
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+}
+
+/* --- Composition ------------------------------------------------------------- */
+
+/* Two rows: the text, then the chart. The zero rises into the text's row, beside the text. */
+.nf {
+  --h: min(clamp(13rem, 50svh - 4.75rem, 40rem), 31vw);  /* digit height = height of the expected range */
+  --lift: calc(var(--h) * 0.6);                          /* how far the zero has left it */
+  --glow: var(--h);
+  --first: 27%;
+  --zero: 53%;
+  --last: 79%;
+  position: relative;
+  isolation: isolate;
+  flex: 1;
+  display: grid;
+  grid-template: 1fr auto / minmax(0, 1fr);
+  overflow: clip;
+}
+
+.nf::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image:
+    linear-gradient(to right, rgba(var(--grid-rgb), 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(var(--grid-rgb), 0.05) 1px, transparent 1px);
+  background-size: 48px 48px;
+  background-position: calc(var(--zero) - 24px) 0;
+  -webkit-mask-image: radial-gradient(ellipse 46% 78% at var(--zero) 42%, var(--mask-solid), transparent);
+  mask-image: radial-gradient(ellipse 46% 78% at var(--zero) 42%, var(--mask-solid), transparent);
+}
+
+.nf svg {
+  max-width: none;
+  overflow: visible;
+}
+
+.nf__stage {
+  position: relative;
+  grid-row: 2;
+  height: var(--h);
+  margin-bottom: clamp(2rem, 18svh - 5.5rem, 6rem);
+}
+
+/* Key light behind the zero in a wide warm wash. Both fade out before the edges. */
+.nf__stage::before {
+  content: '';
+  position: absolute;
+  top: calc(var(--h) * -0.1);
+  left: var(--zero);
+  width: calc(var(--glow) * 4.4);
+  height: calc(var(--glow) * 2);
+  background:
+    radial-gradient(ellipse 24% 50%, rgba(var(--copper-rgb), 0.27), rgba(var(--copper-rgb), 0.11) 58%, transparent),
+    radial-gradient(closest-side, rgba(var(--bronze-rgb), 0.17), rgba(var(--bronze-rgb), 0.06) 62%, transparent);
+  transform: translate(-50%, -50%);
+}
+
+/* The expected range: cool steel at the sides, warmed by the light over the gap the zero left. */
+.nf__range {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 30% 110% at var(--zero) 0%, rgba(var(--copper-rgb), 0.22), transparent),
+    linear-gradient(90deg, rgba(var(--steel-rgb), 0.05), rgba(var(--steel-rgb), 0.11) 55%, rgba(var(--steel-rgb), 0.05));
+}
+
+/* Its limits sit exactly on the digits' top and baseline. */
+.nf__range::before,
+.nf__range::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  height: 1px;
+  background: repeating-linear-gradient(90deg, rgba(var(--steel-rgb), 0.75) 0 7px, transparent 7px 14px);
+}
+
+.nf__range::before { top: 0; }
+.nf__range::after { bottom: 0; }
+
+.nf__label {
+  position: absolute;
+  right: var(--edge);
+  bottom: calc(100% + var(--space-2));
+  font-size: var(--fs-small);
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--steel-hi);
+}
+
+.nf__trace {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.nf__trace--narrow { display: none; }
+
+.nf__trace path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.nf__line { stroke: rgba(var(--grid-rgb), 0.26); stroke-width: 1.25; }
+.nf__dots { stroke: var(--data-series); stroke-width: 5; }
+.nf__peak { stroke: var(--gold-lo); stroke-width: 1.25; transform-origin: 0 56px; }
+
+.nf__digit {
+  position: absolute;
+  top: 0;
+  width: auto;
+  height: 100%;
+  transform: translateX(-50%);
+}
+
+.nf__digit--first { left: var(--first); }
+.nf__digit--last { left: var(--last); }
+.nf__digit--place,
+.nf__digit--zero { left: var(--zero); }
+
+.nf__digit--place path {
+  fill: none;
+  stroke: rgba(var(--steel-rgb), 0.8);
+  stroke-width: 1.25;
+  stroke-dasharray: 5 6;
+  vector-effect: non-scaling-stroke;
+}
+
+.nf__digit--zero {
+  transform: translate(-50%, calc(var(--lift) * -1));
+  filter: drop-shadow(0 1.75rem 1.5rem rgba(var(--shadow-rgb), 0.55));
+}
+
+.nf__copper-1 { stop-color: var(--copper-1); }
+.nf__copper-2 { stop-color: var(--copper-2); }
+.nf__copper-3 { stop-color: var(--copper-3); }
+.nf__ivory-1 { stop-color: var(--ivory-1); }
+.nf__ivory-2 { stop-color: var(--ivory-2); }
+.nf__ivory-3 { stop-color: var(--ivory-3); }
+
+/* The flagged reading: a gold point, its ring and one ring that fades outwards. */
+.nf__flag {
+  --ring: 2.75rem;
+  position: absolute;
+  top: 50%;
+  left: var(--zero);
+  width: var(--ring);
+  height: var(--ring);
+  margin: calc(var(--ring) / -2);
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--gold-hi) 0 35%, transparent 38%);
+  transform: translateY(calc(var(--lift) * -1));
+}
+
+.nf__flag::before,
+.nf__flag::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 1.5px solid var(--gold);
+  border-radius: 50%;
+}
+
+.nf__flag::after { opacity: 0; }
+
+/* --- Text ---------------------------------------------------------------------- */
+
+.nf__copy {
+  position: relative;
+  grid-row: 1;
+  align-self: start;
+  min-height: calc(var(--lift) + var(--space-5));
+  padding-block: clamp(1.75rem, 6.5svh, 4.5rem) var(--space-5);
+}
+
+/* Never wider than the space beside the zero (half of its width is 0.371 of its height). */
+.nf__copy > * {
+  max-width: min(27rem, 53vw - max(var(--gutter), (100vw - var(--shell)) / 2) - var(--h) * 0.371 - var(--space-5));
+}
+
+.nf h1 {
+  max-width: 9ch;
+  font-size: clamp(2.5rem, 1.5rem + 2.6vw, 5rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.035em;
+}
+
+.nf__text {
+  margin-top: var(--space-4);
+  font-size: var(--fs-lead);
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+.nf__more {
+  margin-top: var(--space-2);
+  line-height: 1.5;
+  color: var(--ivory-muted);
+  text-wrap: pretty;
+}
+
+.nf__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+}
+
+/* Short laptop screens. */
+@media (min-width: 56.251em) and (max-height: 52em) {
+  .nf h1 { max-width: none; font-size: 2.75rem; }
+  .nf__actions { margin-top: var(--space-4); }
+}
+
+/* Phones, upright tablets and enlarged text: the chart first, the text under it. */
+@media (max-width: 56.25em), (max-aspect-ratio: 1/1) {
+  .nf {
+    --h: clamp(6rem, 37vw, 22rem);
+    --glow: calc(var(--h) * 1.5);
+    --first: 18%;
+    --zero: 50%;
+    --last: 82%;
+    grid-template-rows: 1fr auto;
+  }
+
+  .nf__stage {
+    grid-row: 1;
+    align-self: center;
+    margin-block: calc(var(--lift) + 1.5rem) 2.25rem;
+  }
+
+  .nf__range {
+    background:
+      radial-gradient(ellipse 34% 100% at 50% 0%, rgba(var(--copper-rgb), 0.18), transparent),
+      rgba(var(--steel-rgb), 0.08);
+  }
+
+  .nf__label { top: calc(100% + var(--space-2)); bottom: auto; }
+  .nf__trace--wide { display: none; }
+  .nf__trace--narrow { display: block; }
+  .nf__flag { --ring: clamp(22px, 1.875rem, 8vw); }
+
+  .nf__copy {
+    grid-row: 2;
+    min-height: 0;
+    padding-block: var(--space-5) var(--space-6);
+  }
+
+  .nf__copy > * { max-width: 34rem; }
+  .nf h1 { max-width: none; font-size: clamp(min(2.25rem, 15vw), 10vw, 3.5rem); }
+}
+
+@media (max-width: 30em) {
+  .nf__actions .btn { flex: 1 1 100%; }
+}
+
+@media (max-width: 30em) and (max-height: 43em) {
+  .nf { --h: 31vw; }
+  .nf__stage { margin-bottom: 1.5rem; }
+  .nf__copy { padding-block: var(--space-4) var(--space-5); }
+  .nf__actions { margin-top: var(--space-4); }
+}
+
+/* Phones on their side and 200% zoom on a laptop: text and chart next to each other. */
+@media (min-width: 40em) and (max-width: 56.25em) and (max-height: 30em) {
+  .nf {
+    --h: min(34svh, 20vw);
+    --glow: var(--h);
+    grid-template: 1fr / 1fr 1fr;
+    align-items: center;
+  }
+
+  .nf__stage {
+    grid-area: 1 / 2;
+    margin-block: calc(var(--lift) + var(--space-4)) var(--space-6);
+  }
+
+  .nf__range,
+  .nf__trace {
+    -webkit-mask-image: linear-gradient(to right, transparent, var(--mask-solid) 5rem);
+    mask-image: linear-gradient(to right, transparent, var(--mask-solid) 5rem);
+  }
+
+  .nf__copy { grid-area: 1 / 1; padding-block: var(--space-4); }
+  .nf h1 { font-size: 2.25rem; }
+  .nf__actions .btn { padding-inline: 0.875rem; }
+}
+
+/* Very small screens, or very large text on a phone: the language link and the menu button
+   stay on the screen, the name gives way to the logo mark. */
+@media (max-width: 21em) {
+  .site-header__inner { gap: var(--space-2); }
+  .site-header .lang { padding-inline: 0.5rem; }
+}
+
+@media (max-width: 18em) {
+  .site-header__inner { gap: var(--space-1); }
+  .brand__name { position: absolute; clip-path: inset(50%); }
+  .nf__actions .btn { padding-inline: var(--space-2); }
+}
+
+/* --- Motion: once on load ------------------------------------------------------- */
+/* All three digits are in range, the zero leaves it, its reading is flagged. Over in 3.5 s;
+   the resting state is the styles above, so reduced motion simply starts there. */
+
+@media (prefers-reduced-motion: no-preference) {
+  .nf__digit--zero { animation: nf-zero 850ms 500ms var(--ease-out) backwards; }
+  .nf__peak { animation: nf-peak 850ms 500ms var(--ease-out) backwards; }
+  .nf__digit--place { animation: nf-show 450ms 700ms ease backwards; }
+  .nf__flag { animation: nf-flag 850ms 500ms var(--ease-out) backwards, nf-show 200ms 1000ms ease backwards; }
+  .nf__flag::before { animation: nf-ring 480ms 1050ms var(--ease-out) backwards; }
+  .nf__flag::after { animation: nf-pulse 1000ms 1500ms ease-out 2; }
+}
+
+@keyframes nf-zero { from { transform: translateX(-50%); } }
+@keyframes nf-peak { from { transform: scaleY(0.05); } }
+@keyframes nf-flag { from { transform: none; } }
+@keyframes nf-show { from { opacity: 0; } }
+@keyframes nf-ring { from { opacity: 0; transform: scale(2.4); } }
+@keyframes nf-pulse {
+  from { opacity: 0.7; }
+  to { opacity: 0; transform: scale(2.1); }
+}
+
+/* --- Header without JavaScript --------------------------------------------------- */
+/* Wide screens show the links in the bar. Below 52.5em style.css already lists them under the
+   logo when there is no script; browsers with popovers (all current ones) get the menu button. */
+
+.nav-links[popover] {
+  position: static;
+  display: flex;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: visible;
+  background: none;
+  color: inherit;
+}
+
+.lang { letter-spacing: 0.01em; }
+
+@supports selector(:popover-open) {
+  @media (max-width: 52.5em) {
+    html:not(.js) body { padding-top: var(--header-h); }
+    html:not(.js) .site-header { position: fixed; height: var(--header-h); }
+    html:not(.js) .site-header__inner { flex-wrap: nowrap; padding-block: 0; }
+    html:not(.js) .menu-toggle { display: block; }
+    html:not(.js) .nav-actions { display: contents; }
+
+    .lang {
+      align-self: center;
+      min-height: 2.75rem;
+      margin-left: auto;
+    }
+
+    .nav-links[popover] {
+      position: fixed;
+      inset: var(--header-h) 0 auto;
+      width: 100%;
+      max-width: none;
+      max-height: calc(100dvh - var(--header-h));
+      padding: var(--space-3) var(--gutter) var(--space-5);
+      border-bottom: 1px solid var(--line-strong);
+      overflow: auto;
+      background: var(--ground);
+    }
+
+    .nav-links[popover]:not(:popover-open) { display: none; }
+
+    .site-header:has(:popover-open) .menu-toggle span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+    .site-header:has(:popover-open) .menu-toggle span:nth-child(2) { opacity: 0; }
+    .site-header:has(:popover-open) .menu-toggle span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+  }
+}

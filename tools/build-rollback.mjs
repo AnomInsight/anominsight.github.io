@@ -1,7 +1,8 @@
 // Turns a checked dist/ into dist-github-pages/, a copy that GitHub Pages can serve if the
 // site ever has to leave Cloudflare. The four page URLs stay the same, so bookmarks, search
 // results and browsers that cached / -> /hu/ keep working. GitHub Pages ignores _redirects,
-// so / and the retired URLs become small pages that forward at once.
+// so / and the retired URLs become small pages that forward at once. It also knows only one
+// 404.html: that page sends missing addresses under /en/ on to the English one.
 // No dependencies. Usage: node tools/build-site.mjs && node tools/check-site.mjs && node tools/build-rollback.mjs
 // How it is published: docs/deployment.md, "Rollback".
 
@@ -36,6 +37,11 @@ const rules = fs.readFileSync(path.join(DIST, '_redirects'), 'utf8').split('\n')
 for (const name of ['_redirects', '_headers']) fs.rmSync(path.join(OUT, name));
 fs.writeFileSync(path.join(OUT, 'CNAME'), `${new URL(SITE).hostname}\n`);
 fs.writeFileSync(path.join(OUT, '.nojekyll'), '');
+fs.mkdirSync(path.join(OUT, 'en/404'));
+fs.renameSync(path.join(OUT, 'en/404.html'), path.join(OUT, 'en/404/index.html'));
+const notFound = fs.readFileSync(path.join(OUT, '404.html'), 'utf8');
+const toEnglish = "<script>if (location.pathname.startsWith('/en/')) location.replace('/en/404/');</script>";
+fs.writeFileSync(path.join(OUT, '404.html'), notFound.replace('</title>', `</title>\n    ${toEnglish}`));
 
 // GitHub Pages serves /x/index.html at /x/ and /x.html at /x, so the .html form of each
 // rule covers its other spellings. Pages that exist already are left alone.

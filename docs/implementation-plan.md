@@ -435,3 +435,23 @@ User-approved hosting: Workers instead of Pages, static files only, deployed by 
 - **`build-rollback.mjs`** (new) makes a copy GitHub Pages can serve at the same four URLs.
 
 Pages, styles, scripts, images and copy are unchanged. Steps: `docs/deployment.md`.
+
+## 16. 404 page "Out of range" (2026-12-04; approved and committed 2026-12-05, not live)
+
+User-approved composition 1 of three prototypes, with a richer copper light and "várható tartomány" as on the
+homepage.
+
+- **Source.** `versions/d/not-found.html` + `not-found.css` (only this page loads it). Static SVG and CSS, no
+  JavaScript; the phone menu is a native popover. Browsers without popovers get Version D's existing
+  no-script header (links listed under the logo).
+- **`build-site.mjs`** writes it once per language with the same `data-i18n` copy and URL handling as the other
+  pages: `404.html` (Hungarian, default) and `en/404.html`. Cloudflare serves the closest one with status 404.
+- **Copy:** `notFound.*` in `content.js` (user's wording); the chart label reuses `hero.signal.band`.
+- **`check-site.mjs`:** both pages required, `noindex`, one language each, only root-absolute addresses, the
+  three links, no script, no canonical or sharing tags; the two 404 addresses may be linked only from them.
+- **`check-live.mjs`:** all earlier checks stay; new ones for missing addresses under `/hu/` and `/en/` and the
+  two addresses of the language switch (351 checks on a test address, was 311).
+- **`build-rollback.mjs`:** GitHub Pages has one 404 page; it forwards `/en/…` to `/en/404/`.
+
+The four public pages, `style.css`, all scripts, `_headers`, `_redirects`, the workflow and `wrangler.jsonc` are
+unchanged.

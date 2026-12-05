@@ -172,6 +172,19 @@ the fixed header is a solid `--ground` at 96% with a hairline bottom edge.
 | Roadmap | Two columns: Currently available / In development; the "available" marker is a gold dot, "in development" a steel ring. |
 | Final CTA + contact | Two band sections split by a hairline: discovery-call statement with the primary button beside a numbered list; ruled contact meta list, the secondary calendar button ("Book a free discovery call", one wording site-wide) and the form panel. |
 | Package row (services) | Title, meta line, the story stage in plain small text under the meta (map wording; never an eyebrow), text, action. Featured row: `--surface` ground + the list's only primary button. Most complete: `--gold-lo` edge only. A row whose heading is the URL target gets a gold-lo outline. |
+| 404 page ("Out of range") | The digits are readings on a full-width control chart. The expected range (steel, dashed limits) is exactly as tall as the digits; the zero has risen out of it by 0.6 of its height, a dashed outline marks its place, and the one gold reading with its ring sits in its opening. Wide: text top left beside the zero, chart below. Phones, upright tablets and enlarged text: chart first, then text. Phones on their side and 200% zoom: text and chart side by side. Header as everywhere, but the language link names the other language in full ("English" / "Magyar"), because a lost visitor may not know the page's language. |
+
+### 404 page colours
+
+Own tokens at the top of `versions/d/not-found.css`; the rest comes from `style.css`. Gold is still only the
+flagged reading, the primary button and focus.
+
+| Token | Value | Use |
+|---|---|---|
+| `--copper-rgb` | `190, 112, 66` | Static light behind the zero, 11–27% alpha, inside a wide `--bronze-rgb` wash; both fade out before the edges |
+| `--copper-1` to `--copper-3` | `#9C6E4D` `#5F432F` `#3D2A1F` | The fours, lit from the side that faces the zero |
+| `--ivory-1` to `--ivory-3` | `#FCF7EC` `#F0E5D1` `#BF946A` | The zero, ivory with a copper foot |
+| `--steel-hi` | `#A5B0B8` | The range label: at least 7.6:1 on the copper light (`--data-steel` fell to 3.6:1) |
 
 ## 7. Buttons and interaction states
 

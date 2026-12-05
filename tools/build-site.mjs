@@ -4,7 +4,7 @@
 // at /en/ and /en/services/. Each page gets its copy from shared/content.js already
 // in the HTML (no JavaScript needed to read it), its own canonical, hreflang
 // alternates, Open Graph tags and JSON-LD, and the case studies as plain HTML.
-// Also writes robots.txt, sitemap.xml, 404.html and, for Cloudflare Workers Static Assets
+// Also writes robots.txt, sitemap.xml, a 404 page per language and, for Cloudflare Workers Static Assets
 // (wrangler.jsonc), _redirects and _headers. There is no page at the root: the host must
 // apply _redirects. For GitHub Pages, which ignores it, see tools/build-rollback.mjs.
 // Only files the pages actually use are copied, so internal docs, other versions and
@@ -34,6 +34,10 @@ const PAGES = [
   { id: 'home', src: 'index.html', paths: { hu: '/hu/', en: '/en/' }, descKey: 'seo.homeDescription' },
   { id: 'services', src: 'services.html', paths: { hu: '/hu/szolgaltatasok/', en: '/en/services/' }, descKey: 'seo.servicesDescription' },
 ];
+// Cloudflare answers a missing address with the nearest 404.html: the English page for
+// everything under /en/, the Hungarian one (the default) everywhere else. `paths` are the
+// addresses the pages' own language switch links to.
+const NOT_FOUND = { src: 'not-found.html', files: { hu: '404.html', en: 'en/404.html' }, paths: { hu: '/404/', en: '/en/404/' } };
 const PACKAGES = ['discovery', 'audit', 'project', 'integrated', 'monitoring'];
 
 // Retired URLs -> final page. Every HTML page the domain has ever served (git history
@@ -286,41 +290,19 @@ const buildPage = (page, lang) => {
   return html;
 };
 
-const notFoundPage = () => {
-  const t = (lang, key) => esc(translations[lang][key]);
-  return `<!DOCTYPE html>
-<html lang="hu">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="robots" content="noindex" />
-    <meta name="theme-color" content="#0B0A09" />
-    <title>${t('hu', 'notFound.title')} - AnomInsight</title>
-    <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-circle-32.png?v=4" />
-    <link rel="stylesheet" href="${SRC_DIR}style.css" />
-    <style>
-      .not-found > * + * { margin-top: var(--space-4); }
-      .not-found > [lang] { margin-top: var(--space-8); }
-      .not-found h2 { font-size: var(--fs-heading-l); }
-      .not-found [lang] > * + * { margin-top: var(--space-4); }
-    </style>
-  </head>
-  <body>
-    <main class="section" id="top">
-      <div class="shell not-found">
-        <h1>${t('hu', 'notFound.title')}</h1>
-        <p>${t('hu', 'notFound.text')}</p>
-        <p><a class="btn btn--primary" href="${PAGES[0].paths.hu}">${t('hu', 'notFound.home')}</a></p>
-        <div lang="en">
-          <h2>${t('en', 'notFound.title')}</h2>
-          <p>${t('en', 'notFound.text')}</p>
-          <p><a class="btn btn--ghost" href="${PAGES[0].paths.en}" hreflang="en">${t('en', 'notFound.home')}</a></p>
-        </div>
-      </div>
-    </main>
-  </body>
-</html>
-`;
+// One page per language, no JavaScript. Every reference is root-absolute, so it works at any depth.
+const notFoundPage = (lang) => {
+  const where = SRC_DIR + NOT_FOUND.src;
+  const other = LANGS.find((l) => l !== lang);
+  let html = fs.readFileSync(path.join(ROOT, where), 'utf8');
+  html = replaceOnce(html, /<html lang="en">/, () => `<html lang="${lang}">`, `${where}: html lang`);
+  html = replaceOnce(
+    html,
+    /<a class="lang" href="[^"]*" hreflang="[^"]*" lang="[^"]*"/,
+    () => `<a class="lang" href="${NOT_FOUND.paths[other]}" hreflang="${other}" lang="${other}"`,
+    `${where}: language switch`,
+  );
+  return rewriteUrls(translate(html, lang, where), NOT_FOUND, lang);
 };
 
 // _redirects: one 301 per retired URL, straight to the final page. The source matches the
@@ -463,9 +445,11 @@ const main = () => {
       outputs.push(html);
     }
   }
-  const notFound = notFoundPage();
-  write('404.html', notFound);
-  outputs.push(notFound);
+  for (const lang of LANGS) {
+    const html = notFoundPage(lang);
+    write(NOT_FOUND.files[lang], html);
+    outputs.push(html);
+  }
   write('robots.txt', robots());
   write('sitemap.xml', sitemap());
   write('_redirects', redirects());

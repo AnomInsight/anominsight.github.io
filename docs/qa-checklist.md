@@ -445,3 +445,24 @@ The first `test` run on GitHub uploaded the site with `wrangler preview`; `check
 | Preview URLs off | `test` stops with a clear error |
 | Workflow file | GitHub's own parser: no errors; `live` still runs only from `refs/heads/main`; secrets only in the two Wrangler steps |
 | Not tested | `wrangler versions upload` on the real account: the next `test` run |
+
+## 404 page "Out of range" (2026-12-04, committed 2026-12-05)
+
+Headless Edge (579 checks) and Cloudflare's runtime (`wrangler dev`, 4.168.0) on this computer.
+
+| Check | Result |
+|---|---|
+| `build-site` + `check-site` | OK: 36 files, 4 indexable pages, 56 redirects. 16 deliberate faults (a page missing, languages swapped or mixed, relative addresses, `noindex` removed, a script, the old wording, in the sitemap, internal files …) are all caught |
+| Runtime, as a test address | `check-live` 351 / 351. Another 34 missing and internal paths, each as a plain request and as a page load, and 2 HEAD requests: 404, the right language, `nosniff`, `Referrer-Policy`, `noindex` |
+| Public pages | the four pages, `style.css`, every script except `content.js` (404 keys only), `_headers`, `_redirects` and `robots.txt` byte-identical to the build of the last commit |
+| Layout | 19 sizes from 320×568 to 2560×1440 in both languages: no sideways scrolling, text never touches the chart, buttons on the first screen. Exceptions: at 320×568 the second button in Hungarian starts at the fold; 320×568 and 667×375 (English) scroll a little |
+| Enlarged text and zoom | browser text size 125–200%, zoom 150–400%, WCAG text spacing: nothing cut off or overlapping |
+| Contrast, worst pixel under each text | headline 14.1:1, lead 14.1:1, second line 7.2:1, range label 7.6:1, secondary button 13.6:1, primary button 7.5:1, gold point 8.4:1 |
+| Keyboard | skip link, tab order, visible focus everywhere; menu opens with Enter, is announced as expanded, closes with Escape and returns the focus |
+| Touch and links | targets at least 44px; tap outside closes the menu; every link and the language switch (both ways) reach the right page |
+| Deep addresses | all styles, fonts and images load from `/hu/a/b/c/d/` and `/en/a/b/c/d`; no script, no other host |
+| Motion | one entrance, over after 3.5s; no layout shift; 7ms per frame, also at 4× CPU slowdown. Reduced motion: no animation, pixel-identical to the finished picture |
+| Without popover support | simulated: the links are listed under the logo, everything else is the same |
+| Rollback copy | 163 / 163 on an imitation of GitHub Pages |
+| Fixed during testing | text over the chart on short laptops and at 150% zoom; text below the fold on phones held sideways; small digits on very large screens; header cut off at 200% text on small phones; range label too faint on phones |
+| Not tested | a real `test` run with this page; Safari, Firefox, real phones and tablets, screen readers |

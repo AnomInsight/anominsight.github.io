@@ -1,7 +1,7 @@
 // Checks a running copy of the site over HTTP against the local dist/ folder: every file
 // is served byte for byte (so nothing on the way rewrites the HTML or robots.txt), every
 // redirect is one 301 that keeps the query string, unknown and internal paths are real
-// 404s, the security headers are there, and noindex is on workers.dev and nowhere else.
+// 404s with the page in the right language, the security headers are there, and noindex is on workers.dev and nowhere else.
 // Build dist/ from the deployed commit first. No dependencies. Exits 1 on any failure.
 // Usage: node tools/check-live.mjs https://test-anominsight.<account>.workers.dev
 //        node tools/check-live.mjs https://anominsight.com   (also checks http:// and www.)
@@ -12,7 +12,8 @@ import { fileURLToPath } from 'node:url';
 
 const DIST = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'dist');
 const PRODUCTION = 'anominsight.com';
-const MISSING = ['/no-such-page/', '/_redirects', '/_headers', '/CLAUDE.md', '/docs/deployment.md', '/wrangler.jsonc', '/tools/build-site.mjs', '/src/frontend/versions/a/style.css'];
+const MISSING = ['/no-such-page/', '/_redirects', '/_headers', '/CLAUDE.md', '/docs/deployment.md', '/wrangler.jsonc', '/tools/build-site.mjs', '/src/frontend/versions/a/style.css', '/hu/no-such-page/', '/hu/no/such/page'];
+const MISSING_EN = ['/en/no-such-page/', '/en/no/such/page', '/en/services/no-such-page/'];
 
 if (!process.argv[2] || !fs.existsSync(DIST)) {
   console.error('Usage: node tools/check-live.mjs <address>   (needs dist/, see tools/build-site.mjs)');
@@ -60,7 +61,7 @@ const files = fs
   .readdirSync(DIST, { recursive: true, withFileTypes: true })
   .filter((e) => e.isFile())
   .map((e) => path.relative(DIST, path.join(e.parentPath, e.name)).split(path.sep).join('/'));
-for (const file of files.filter((f) => !/^(_redirects|_headers|404\.html)$/.test(f))) {
+for (const file of files.filter((f) => !/^(_redirects|_headers|(en\/)?404\.html)$/.test(f))) {
   const url = `/${file.replace(/(^|\/)index\.html$/, '$1')}`;
   const res = await get(url);
   check(res.status === 200, `${url}: status ${res.status}`);
@@ -80,12 +81,13 @@ for (const [from, to] of rules) {
   }
 }
 
-// 3. Unknown and internal paths.
-const notFound = read('404.html');
-for (const url of MISSING) {
+// 3. Unknown and internal paths: a real 404 with the page of the nearest folder. The last two
+// are the addresses behind the 404 pages' language switch.
+const notFound = [...MISSING.map((url) => [url, '404.html', 404]), ...MISSING_EN.map((url) => [url, 'en/404.html', 404])];
+for (const [url, file, status] of [...notFound, ['/404/', '404.html', 200], ['/en/404/', 'en/404.html', 200]]) {
   const res = await get(url);
-  check(res.status === 404, `${url}: status ${res.status}, expected 404`);
-  check((await body(res)).equals(notFound), `${url}: not the 404 page`);
+  check(res.status === status, `${url}: status ${res.status}, expected ${status}`);
+  check((await body(res)).equals(read(file)), `${url}: not dist/${file}`);
   checkHeaders(res, url);
 }
 
