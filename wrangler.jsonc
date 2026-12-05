@@ -13,7 +13,6 @@
   // Production has no workers.dev address. The domain is connected in the dashboard, not
   // here, so the deploy token needs no DNS or zone access ("routes" must stay out).
   "workers_dev": false,
-  // Temporary addresses for `wrangler preview` only.
-  "preview_urls": true,
-  "previews": {}
+  // Every uploaded version gets its own noindex address; the workflow's test mode needs it.
+  "preview_urls": true
 }

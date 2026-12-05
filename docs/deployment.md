@@ -1,8 +1,10 @@
 # Launch deployment – Version D at anominsight.com on Cloudflare Workers
 
 Updated 2026-12-04. Replaces the Cloudflare Pages plan of 2026-12-02. **Status:** the owner has done
-sections 4 and 5 (Worker, token, GitHub secrets). Nothing has been deployed, DNS is unchanged and
-production is still the Coming Soon page on GitHub Pages. Every step in a dashboard is the owner's to take. Never put a token or password in this
+sections 4 and 5 (Worker, token, GitHub secrets). The first `test` run uploaded the site, but 24 of 311
+checks failed because of a Wrangler bug (section 6); the corrected workflow still needs its first real `test`
+run. Nothing is live on Cloudflare, DNS is unchanged and production is still the Coming Soon page on
+GitHub Pages. Every step in a dashboard is the owner's to take. Never put a token or password in this
 repository, in an issue or in a chat.
 
 **How it fits together**
@@ -82,7 +84,7 @@ GitHub → Actions → Build and deploy site → Run workflow, then choose the b
 | Mode | Branch | What it does |
 |---|---|---|
 | `build-only` (default) | any | Builds and checks. Uploads nothing, uses no secret |
-| `test` | any | The same, then uploads `dist/` to a temporary `noindex` address and runs `tools/check-live.mjs` on it. The address is in the run summary. Production is not touched |
+| `test` | any | The same, then uploads `dist/` as a version that is never deployed (`wrangler versions upload`) and runs `tools/check-live.mjs` on its own `noindex` address, which is in the run summary. Production is not touched |
 | `live` | `main` only | The same, then replaces the production version. From any other branch the run stops before the build |
 
 - The upload uses the exact files that passed the checks, handed over as an artifact kept for 1 day.
@@ -102,7 +104,8 @@ GitHub → Actions → Build and deploy site → Run workflow, then choose the b
 3. **Create the Worker.** Workers & Pages → Create → the "Hello World" starter → name it exactly
    `anominsight` → Deploy. It has to exist first, because a token limited to one Worker cannot create it.
 4. **Worker → Domains** (older screens: Settings → Domains & Routes): turn the production `workers.dev`
-   address **off** and Preview URLs **on**. The first live run sets the same values.
+   address **off** and Preview URLs **on** (Cloudflare's docs now call them Version URLs). A `test` run only
+   reads these settings. Every `live` run sets them to the values in `wrangler.jsonc`, which are the same.
 5. **Token.** Manage Account → Account API Tokens → Create Token:
 
    | Field | Value |
@@ -114,9 +117,9 @@ GitHub → Actions → Build and deploy site → Run workflow, then choose the b
    | Expiry | set one, for example 12 months; note the date |
 
    Cloudflare shows the token once. Paste it straight into GitHub (next section) and nowhere else. If
-   the `test` run reports an authentication or permission error, the role does not cover Worker Previews
-   on this account. Then use the older permission Account → Workers Scripts → Edit for this one
-   account, still without any zone permission; it reaches every Worker in the account.
+   a run reports an authentication or permission error, do not widen the token at once: check that it
+   still exists, has not expired and covers `anominsight`. Editor is the role Cloudflare lists for both
+   `wrangler versions upload` (`test`) and `wrangler deploy` (`live`).
 6. **Account ID.** Workers & Pages → Account details → copy.
 
 ## 5. GitHub setup
@@ -139,21 +142,40 @@ replace the secret.
 ## 6. Preview
 
 1. Actions → Build and deploy site → Run workflow → mode `test`.
-2. Open the address from the run summary (`https://test-anominsight.<subdomain>.workers.dev`).
-   `/` must open the Hungarian page. Look at all four pages on a computer and a phone.
+2. Open the address from the run summary (`https://<8 characters>-anominsight.<subdomain>.workers.dev`,
+   new for every run). `/` must open the Hungarian page. Look at all four pages on a computer and a phone.
 3. The run is green only if `check-live.mjs` passed: every file byte for byte, all 56 redirects with and
-   without `?lang=en`, real 404s for internal files, the security headers, and `noindex` on every page.
+   without `?lang=en`, real 404s with our own 404 page for unknown and internal paths, the security
+   headers, and `noindex` on every page. The same checks run on production; there are no exceptions for tests.
 
-This is Cloudflare's **Worker Previews** feature (`wrangler preview`), not a second Worker: the preview
-belongs to `anominsight`, is replaced by the next `test` run, and never receives production traffic.
-Cloudflare marks the command as open beta. Cloudflare adds `noindex` to these addresses itself and
-our `_headers` rule repeats it, so either one is enough. To take the preview offline, turn Preview URLs
-off (section 4.4) and on again before the next `test` run.
+The run uses `wrangler versions upload`: the same kind of upload as `live`, but the version is never deployed,
+so it gets no production traffic. `noindex` comes from our own `_headers` rule for `*.workers.dev`. The version
+also appears in the Worker's version list. Never deploy it from there; `live` is the only way to production.
+
+**Why not `wrangler preview`.** The first real run (2026-12-04) used it, and 24 of 311 checks failed. For a site
+without Worker code that beta command uploads a small placeholder script as well. Plain requests for a
+missing file then get the script's bare `Not found` (still a 404, nothing internal was readable) instead of
+our 404 page and security headers. Production was never affected, because `wrangler deploy` uploads no script.
+It is an open Cloudflare bug ([issue 118](https://github.com/cloudflare/developer-platform/issues/118)), still in
+Wrangler 4.171.0. Do not switch back before it is fixed and a `test` run passes with it.
+
+**Old test addresses stay online.** They are public to anyone who has the link, with `noindex`. What you can and
+cannot do about it:
+
+| | |
+|---|---|
+| They do not expire soon | Cloudflare deletes a version after 30 days, but always keeps the 100 most recent ones |
+| One address cannot be switched off | There is no Wrangler command to delete or hide a single version ([issue 66](https://github.com/cloudflare/developer-platform/issues/66)) |
+| Turning Preview URLs off (section 4.4) | Closes all version addresses, according to Cloudflare. `test` then stops with a clear error. The next `live` run turns them **on** again, and the kept versions with them, unless `preview_urls` in `wrangler.jsonc` is `false` |
+| The address of the first run, `https://test-anominsight.<subdomain>.workers.dev` | A named preview, not a version. The workflow no longer updates it, so it keeps showing the site of 2026-12-04. Such addresses have kept working after the preview was deleted **and** Preview URLs were off ([issue 73](https://github.com/cloudflare/developer-platform/issues/73)) |
+
+So never count on a switch to take something back: open the address in a private window afterwards and
+see whether it is gone. Do not upload anything in `test` mode that must not be public.
 
 **Cloudflare Access (not used).** It could put a login in front of previews only (Worker → Access →
 Protect this Worker behind Access → Previews only) and is free for this size. It is left out because it
 needs a Zero Trust organization, whose setup asks for payment details, and it would lock out the
-automatic check. The preview is `noindex`, hard to guess and shows content that is about to be public.
+automatic check. The address is `noindex`, hard to guess and shows content that is about to be public.
 Turn it on if a preview ever has to stay confidential; check that preview in a signed-in browser.
 
 ## 7. DNS inventory
@@ -275,7 +297,7 @@ and the true `301`s are missing.
 
 | Problem | Do this | Takes |
 |---|---|---|
-| Bad content or a broken page | Worker → Deployments → ⋯ on the last good version → Rollback. Then fix `main` | seconds |
+| Bad content or a broken page | Worker → Deployments → ⋯ on the last version that was live and good (not a `test` version) → Rollback. Then fix `main` | seconds |
 | The Worker or custom domain fails, DNS works | 1. GitHub → Settings → Pages → branch `github-pages-rollback`, folder `/`. 2. Cloudflare: remove the Custom Domain, add the four GitHub `A` records and `www` CNAME from section 7 as **DNS only**, turn off the `www` rule | minutes; up to 24 h if GitHub has to renew its certificate |
 | Cloudflare DNS or the account fails | Step 1 above, then set the old nameservers at the registrar. The old records there apply again, including email | minutes to 48 h |
 
@@ -311,9 +333,12 @@ public copies and forks remain public, and links from the site to the separate p
 Local results: `docs/qa-checklist.md` ("Cloudflare Workers"). They include Cloudflare's own runtime on this
 computer (`wrangler dev`) and the workflow's commands against a fake Cloudflare API.
 
-Open until a real run: whether the one-Worker Editor token may create previews (section 4.5 has the
-fallback) · the GitHub runner itself · Cloudflare's own `noindex` on previews · replacing the `A` records when the
-custom domain is added · certificates, `www` and `http://` redirects · zone features that rewrite HTML or
+Shown by the first real runs (2026-12-04): the GitHub runner, the one-Worker Editor token (upload
+accepted), all pages, redirects, security headers and `noindex` on Cloudflare's servers, and 404 for
+every internal file.
+
+Open until a real run: `wrangler versions upload` with this token and the 404 page on its address (the next
+`test` run) · replacing the `A` records when the custom domain is added · certificates, `www` and `http://` redirects · zone features that rewrite HTML or
 `robots.txt` · access for Googlebot, Bingbot and OAI-SearchBot · rollback in the dashboard and on GitHub Pages ·
 email after the nameserver change · Safari, Firefox, real devices and screen readers · Rich Results Test and
 Search Console.

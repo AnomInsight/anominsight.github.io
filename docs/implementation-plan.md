@@ -417,7 +417,7 @@ Replaces the URLs, redirect stubs and GitHub Pages deploy described in section 1
 
 Steps, DNS records to keep, verification and rollback: `docs/deployment.md`.
 
-## 15. Cloudflare Workers Static Assets (2026-12-03; not deployed)
+## 15. Cloudflare Workers Static Assets (2026-12-03; not live)
 
 User-approved hosting: Workers instead of Pages, static files only, deployed by a manual workflow.
 
@@ -426,6 +426,8 @@ User-approved hosting: Workers instead of Pages, static files only, deployed by 
 - **`tools/deploy/`.** Pins Wrangler 4.168.0 with a lockfile; installed only in the deploy job.
 - **`deploy-site.yml`** replaces `deploy-pages.yml`: manual, modes build-only (default), test, live
   (`main` only); the token reaches only the two Wrangler steps; actions pinned to commit SHAs.
+  Since 2026-12-04 `test` uploads with `wrangler versions upload` instead of `wrangler preview`
+  (`docs/deployment.md` section 6).
 - **`build-site.mjs`.** 12 more `301`s for the four pages' other spellings (56 in total), two security
   headers, `noindex` on `*.workers.dev`; text files always get LF line endings, so a build on Windows
   equals the one on GitHub. `check-site.mjs` enforces the redirects and the exact header rules.
